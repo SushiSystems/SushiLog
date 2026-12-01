@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-01 — documentation: Give the root README its six sections (B-2).
 - 2026-12-01 — docs: Gave the sushicore row of the notices its pin and licence, and listed pytest and pytest-timeout (`NOTICE.md`).
 - 2026-12-01 — backlog: Moved the RW and KI entries to one table of B-<n> IDs and recorded each old ID (`docs/backlog/ID_MAP.md`).
 - 2026-12-01 — deps: Required SushiCore 0.21.1 and set the tooling minimum to the same release (`cli/pyproject.toml`, `tools/settings.py`).
