@@ -2,10 +2,7 @@
 # SushiLog - https://github.com/SushiSystems/SushiLog
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Holds the settings of one repository that the shared checkers read.
-
-The shared-tools sync writes this file only when a repository has none, and never overwrites it.
-"""
+"""Holds the settings of one repository that the shared checkers read."""
 
 from __future__ import annotations
 
@@ -39,9 +36,6 @@ K_LICENSE_OPEN_LINES = ('Licensed under the Apache License 2.0. See LICENSE.',)
 K_LICENSE_CLOSED_LINES = ('All rights reserved. No licence is granted.',)
 K_LICENSE_OPEN_BOX_LINES = ('Licensed under the Apache License, Version 2.0 (the "License"); you', 'may not use this file except in compliance with the License. You may', 'obtain a copy of the License at', '', '    https://www.apache.org/licenses/LICENSE-2.0', '', 'Unless required by applicable law or agreed to in writing, software', 'distributed under the License is distributed on an "AS IS" BASIS,', 'WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or', 'implied. See the License for the specific language governing', 'permissions and limitations under the License.')
 K_LICENSE_CLOSED_BOX_LINES = ('All rights reserved.', '', 'This file is proprietary and confidential. No licence is granted.', 'Copying, modifying, distributing or using it, in whole or in part,', 'requires prior written permission from Sushi Systems.')
-K_LOGGER_MACRO_PREFIX = 'SL'
-K_LOGGER_NAMESPACE = 'SushiLog'
-K_LOGGER_C_PREFIX = 'sl_'
 K_MODULE_MANIFEST = 'sushi-module.toml'
 K_MODULE_DEPENDENCY_FILE = 'cli/sushistack.deps.toml'
 K_MODULE_HEADINGS = ('## Standalone', '## With SushiHub')
@@ -51,7 +45,7 @@ K_MODULE_WORKSPACE_READ = '\\bhub (?:install|add|link|doctor|status|pin)\\b|SUSH
 K_TRAILER_SINCE = "faf93c5d4663e55394d325d8c8423c2466247be1"
 K_DOCS_FOLLOW_SINCE = "faf93c5d4663e55394d325d8c8423c2466247be1"
 
-# The time limits of the testing skill, read by tools/testing/test_budget.py.
+# The time limits of the testing skill, read by the budget reader of sushicore.testing.
 K_TEST_TIMES: dict[str, float] = {
     "small_test_s": 0.1,
     "medium_test_s": 5,
