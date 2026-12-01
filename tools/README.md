@@ -7,4 +7,5 @@ This repository's side of the shared checkers, which run from the sushicore pack
 | --- | --- |
 | `settings.py` | The settings the checkers read for this repository |
 | `known_findings.toml` | The findings the checkers accept for now, each with its backlog ID |
+| `tests/test_tier_table.py` | The test that holds `K_TIER_ORDER` and the module folders to `cmake/SushiLogTiers.cmake` |
 | `hooks/pre-commit`, `hooks/commit-msg` | The git hooks; `python -m sushicore.tools install-hooks .` points git at them |
