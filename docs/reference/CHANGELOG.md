@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- 2026-12-01 — backlog: Moved the RW and KI entries to one table of B-<n> IDs and recorded each old ID (`docs/backlog/ID_MAP.md`).
+- 2026-12-01 — deps: Required SushiCore 0.21.1 and set the tooling minimum to the same release (`cli/pyproject.toml`, `tools/settings.py`).
+
 ## v0.5.2 — 2026-11-24
 
 - 2026-11-24 — cli: Required SushiCore 0.17.1 with no upper bound, so a SushiCore release no longer forces one of this library (`cli/pyproject.toml`).
