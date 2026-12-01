@@ -215,11 +215,11 @@ class TestCheckCommand:
     """What `sl check` hands the service, and what it returns."""
 
     def test_check_hands_the_report_and_the_rule_to_the_checker(self, project):
-        checker = project.root / "tools" / "logs" / "check_logging.py"
-        checker.parent.mkdir(parents=True)
-        checker.write_text("print('rule_a')\n", encoding="utf-8")
+        workspace = dataclasses.replace(
+            project.workspace, checkers=lambda: ("sushicore.tools.logs.check_logging",),
+            list_rules=lambda module: frozenset({"rule_a"}))
 
-        result = _invoke(project, "check", "--report", "--rule", "rule_a")
+        result = _RUNNER.invoke(cli.app, ["check", "--report", "--rule", "rule_a"], obj=workspace)
 
         assert result.exit_code == 0
         (command,) = project.commands

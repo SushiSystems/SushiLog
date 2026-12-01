@@ -88,7 +88,9 @@ sl clean --sanitize thread --yes      # remove the trees of one sanitizer
 
 ## sl check
 
-Runs the nine shared checkers under `tools/`.
+Runs `python -m sushicore.tools check .` from the checkout root: every shared checker, the
+repository's own checkers under `tools/` and the checker tests. `--report` and `--rule` run each
+shared checker through its module instead, since the package command takes neither option.
 
 ```bash
 sl check
