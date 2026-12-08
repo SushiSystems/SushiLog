@@ -74,8 +74,8 @@ for the writer's lock and then up to two seconds for the thread; past the lock w
 lost, and what is left goes to the sink, or to stderr when the sink is busy. Joining the thread
 and the sink's own delivery have no bound. Only the first call acts.
 
-A process that never calls it is shut down when the library's statics die, with no join
-and no sink call. With every thread alive (Linux, or a static SushiLog), the thread still
+A process that never calls it is shut down when the library's statics die, with the thread
+detached, not joined, and no sink call. With every thread alive (Linux, or a static SushiLog), the thread still
 empties the queue into the sink, waited for at most two seconds; what it leaves goes to stderr.
 When SushiLog is a DLL on Windows, the system has already ended every other thread at that point,
 so nothing waits and the records still queued are lost.

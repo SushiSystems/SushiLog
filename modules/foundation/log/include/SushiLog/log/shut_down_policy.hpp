@@ -60,7 +60,7 @@ namespace SushiLog::Detail
     {
         std::chrono::milliseconds wait; /**< The longest wait for a lock or the thread. */
         bool waits_for_thread;          /**< Whether the logger's thread is waited for. */
-        bool joins_thread;              /**< Whether a thread that left run() is joined. */
+        bool joins_thread;              /**< Whether the thread is joined; if not, it is detached. */
         ExitOutput output;              /**< Where the records left queued go. */
         bool reports;                   /**< Whether a timeout is written to stderr. */
     };

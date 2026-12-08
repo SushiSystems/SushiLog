@@ -213,6 +213,9 @@ namespace SushiLog::Detail
         std::thread worker;
         if (policy.joins_thread && worker_done_.load(std::memory_order_acquire))
             worker = std::move(worker_);
+        // A path that may not join lets the thread end on its own rather than leave it unjoined.
+        else if (!policy.joins_thread && worker_.joinable())
+            worker_.detach();
         std::deque<QueuedRecord> remaining = queue_.take_all();
         const std::size_t dropped = queue_.take_dropped();
         lock.unlock();
