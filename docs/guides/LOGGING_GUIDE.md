@@ -25,8 +25,10 @@ a `WARN` that says how many were dropped. A `FATAL` record waits for the queue, 
 the calling thread and flushes every stream, so the reason a process ends is the last line
 before it ends.
 
-A program calls `SushiLog::shut_down_logging()` as the last line of `main()`. It delivers every
-queued record to the sink before it returns, waiting at most two seconds. A program that skips it
+A program calls `SushiLog::shut_down_logging()` as the last line of `main()`. It stops the logger's
+thread and hands what is queued on before it returns. It waits up to two seconds for the writer's
+lock and up to two seconds more for the thread; a record that misses the lock is lost, and one
+left while the sink is busy goes to stderr. A program that skips it
 loses the records still queued when SushiLog is a DLL on Windows, because by the time SushiLog's
 statics die the system has ended its thread.
 

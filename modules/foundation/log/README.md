@@ -69,9 +69,10 @@ reason go to stderr.
 
 The logger is never destroyed. `shut_down_logging()`, called from `main()` before it returns,
 stops the logger's thread, which first empties the queue, and delivers anything left to the sink
-before it returns; a later call is delivered on the calling thread. It waits at most two seconds
-for the logger's thread, and writes what is left to stderr past that. Only the first
-call acts.
+before it returns; a later call is delivered on the calling thread. It waits up to two seconds
+for the writer's lock and then up to two seconds for the thread; past the lock wait the queue is
+lost, and what is left goes to the sink, or to stderr when the sink is busy. Joining the thread
+and the sink's own delivery have no bound. Only the first call acts.
 
 A process that never calls it is shut down when the library's statics die, with no join
 and no sink call. With every thread alive (Linux, or a static SushiLog), the thread still
