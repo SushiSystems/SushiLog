@@ -40,6 +40,7 @@
 
 #include <SushiLog/log/log_level.hpp>
 
+#include "process_exit.hpp"
 #include "stderr_line.hpp"
 
 namespace SushiLog::Detail
@@ -51,6 +52,9 @@ namespace SushiLog::Detail
 
     void LogWriter::write(QueuedRecord&& record)
     {
+        // Once set, abandoned_ stays set; it is set only while the process is ending.
+        if (abandoned_.load(std::memory_order_acquire))
+            return;
         if (record.level == LogLevel::Fatal)
         {
             write_fatal(record);
@@ -61,7 +65,9 @@ namespace SushiLog::Detail
         bool queued = false;
         std::shared_ptr<const LogExecutor> poster;
         {
-            std::lock_guard<std::mutex> lock(mutex_);
+            WriterLock lock(mutex_, std::defer_lock);
+            if (!is_locked(lock))
+                return;
             if (!synchronous_ && !stopping_ && (executor_ || is_worker_running()))
             {
                 queued = true;
@@ -94,11 +100,23 @@ namespace SushiLog::Detail
                               "call; the mode is unchanged.");
             return;
         }
+        if (abandoned_.load(std::memory_order_acquire))
+            return;
 
-        std::unique_lock<std::mutex> lock(mutex_);
+        WriterLock lock(mutex_, std::defer_lock);
+        if (!is_locked(lock))
+            return;
         synchronous_ = synchronous;
         if (!synchronous)
             return;
+
+        // The system may have ended the logger's thread, which would never empty the queue.
+        if (is_process_ending())
+        {
+            if (executor_ && !delivering_)
+                drain_locked(lock);
+            return;
+        }
 
         if (executor_)
         {
@@ -119,11 +137,17 @@ namespace SushiLog::Detail
 
     void LogWriter::set_executor(LogExecutor executor)
     {
+        if (abandoned_.load(std::memory_order_acquire))
+            return;
         std::shared_ptr<const LogExecutor> poster;
+        std::shared_ptr<const LogExecutor> replaced =
+            executor ? std::make_shared<const LogExecutor>(std::move(executor)) : nullptr;
         {
-            std::lock_guard<std::mutex> lock(mutex_);
-            executor_ = executor ? std::make_shared<const LogExecutor>(std::move(executor))
-                                 : nullptr;
+            // The old executor leaves in replaced and dies after the lock is released.
+            WriterLock lock(mutex_, std::defer_lock);
+            if (!is_locked(lock))
+                return;
+            std::swap(executor_, replaced);
             scheduled_ = false;
             if (executor_ && !queue_.is_empty())
                 poster = claim_post();
@@ -136,59 +160,154 @@ namespace SushiLog::Detail
 
     bool LogWriter::is_synchronous()
     {
-        std::lock_guard<std::mutex> lock(mutex_);
+        if (abandoned_.load(std::memory_order_acquire))
+            return true;
+        WriterLock lock(mutex_, std::defer_lock);
+        if (!is_locked(lock))
+            return true;
         return synchronous_;
     }
 
-    void LogWriter::shut_down()
+    void LogWriter::shut_down(ShutDownPath path) noexcept
     {
-        std::thread worker;
+        if (path == ShutDownPath::Explicit && SinkHolder::is_delivering())
         {
-            std::lock_guard<std::mutex> lock(mutex_);
-            stopping_ = true;
-            worker = std::move(worker_);
+            write_stderr_line("[SushiLog] a sink shut the logger down from inside its own call; "
+                              "the logger is unchanged.");
+            return;
         }
+        if (shut_down_.exchange(true, std::memory_order_acq_rel))
+            return;
+
+        const ShutDownPolicy policy = shut_down_policy(path);
+        WriterLock lock(mutex_, std::defer_lock);
+        if (!is_reached_within(lock, policy, []()
+        {
+            return true;
+        }))
+        {
+            abandon(policy.reports);
+            return;
+        }
+        stopping_ = true;
+        lock.unlock();
         work_ready_.notify_all();
         idle_.notify_all();
 
+        // A thread the system ended never leaves run(), so only a live one is waited for.
+        const bool idle = is_reached_within(lock, policy, [this, &policy]()
+        {
+            const bool thread_left = !worker_.joinable() ||
+                                     worker_done_.load(std::memory_order_acquire);
+            return !policy.waits_for_thread || (!delivering_ && thread_left);
+        });
+        if (!lock.owns_lock())
+        {
+            abandon(policy.reports);
+            return;
+        }
+        if (!idle && policy.reports)
+            write_stderr_line("[SushiLog] the logger's thread did not finish within the "
+                              "shut-down wait; what it left queued follows without it.");
+
+        std::thread worker;
+        if (policy.joins_thread && worker_done_.load(std::memory_order_acquire))
+            worker = std::move(worker_);
+        std::deque<QueuedRecord> remaining = queue_.take_all();
+        const std::size_t dropped = queue_.take_dropped();
+        lock.unlock();
+
         if (worker.joinable())
             worker.join();
+        hand_on(remaining, dropped, policy.output);
+    }
 
-        std::deque<QueuedRecord> remaining;
-        std::size_t dropped = 0;
+    bool LogWriter::is_locked(WriterLock& lock)
+    {
+        if (is_acquired_within(lock, &is_process_ending, K_SHUT_DOWN_WAIT))
+            return true;
+        abandoned_.store(true, std::memory_order_release);
+        return false;
+    }
+
+    template <typename Predicate>
+    bool LogWriter::is_reached_within(WriterLock& lock, const ShutDownPolicy& policy,
+                                      Predicate done)
+    {
+        const std::chrono::steady_clock::time_point deadline =
+            std::chrono::steady_clock::now() + policy.wait;
+        while (is_acquired_within(lock, &is_process_ending,
+                                  std::chrono::duration_cast<std::chrono::milliseconds>(
+                                      deadline - std::chrono::steady_clock::now())))
         {
-            std::lock_guard<std::mutex> lock(mutex_);
-            remaining = queue_.take_all();
-            dropped = queue_.take_dropped();
+            if (done())
+                return true;
+            if (std::chrono::steady_clock::now() >= deadline)
+                return false;
+            lock.unlock();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
+        return false;
+    }
 
-        if (sink_.abandon_if_busy())
+    void LogWriter::abandon(bool reports) noexcept
+    {
+        abandoned_.store(true, std::memory_order_release);
+        if (reports)
+            write_stderr_line("[SushiLog] the logger's lock stayed held through the shut-down "
+                              "wait; queued and later records are lost.");
+    }
+
+    void LogWriter::hand_on(const std::deque<QueuedRecord>& remaining, std::size_t dropped,
+                            ExitOutput output) noexcept
+    {
+        if (output == ExitOutput::Nothing)
             return;
-
-        for (const QueuedRecord& record : remaining)
-        {
-            deliver_after_report(dropped, record);
-            dropped = 0;
-        }
+        const bool to_sink = output == ExitOutput::Sink && !sink_.abandon_if_busy();
         if (dropped > 0)
         {
             try
             {
-                sink_.deliver(make_drop_report(dropped, queue_.capacity()));
+                const QueuedRecord report = make_drop_report(dropped, queue_.capacity());
+                if (to_sink)
+                    sink_.deliver(report);
+                else
+                    write_stderr_line(report.text);
             }
-            catch (const std::exception& error)
+            catch (const std::exception&)
             {
-                write_stderr_line(std::string("[SushiLog] records were dropped, and the report "
-                                              "of it failed: ") + error.what());
+                write_stderr_line("[SushiLog] records were dropped, and the report of it failed.");
             }
+        }
+        for (const QueuedRecord& record : remaining)
+        {
+            if (to_sink)
+                sink_.deliver(record);
+            else
+                write_stderr_line(record.text);
         }
     }
 
     void LogWriter::write_fatal(const QueuedRecord& record)
     {
+        // A static destructor may log FATAL after the system ended the logger's thread.
+        if (is_process_ending())
+        {
+            std::size_t dropped = 0;
+            {
+                WriterLock lock(mutex_, std::defer_lock);
+                if (is_locked(lock))
+                    dropped = queue_.take_dropped();
+            }
+            hand_on(std::deque<QueuedRecord>{record}, dropped, ExitOutput::Sink);
+            return;
+        }
+
         std::size_t dropped = 0;
         {
-            std::unique_lock<std::mutex> lock(mutex_);
+            WriterLock lock(mutex_, std::defer_lock);
+            if (!is_locked(lock))
+                return;
             // From inside the sink the thread is this one, and waiting for it would never end.
             if (!SinkHolder::is_delivering() && executor_)
             {
@@ -232,14 +351,16 @@ namespace SushiLog::Detail
 
     void LogWriter::drain()
     {
-        std::unique_lock<std::mutex> lock(mutex_);
+        WriterLock lock(mutex_, std::defer_lock);
+        if (!is_locked(lock))
+            return;
         scheduled_ = false;
         if (delivering_)
             return;
         drain_locked(lock);
     }
 
-    void LogWriter::drain_locked(std::unique_lock<std::mutex>& lock)
+    void LogWriter::drain_locked(WriterLock& lock)
     {
         while (!queue_.is_empty())
         {
@@ -250,7 +371,8 @@ namespace SushiLog::Detail
 
             deliver_after_report(dropped, record);
 
-            lock.lock();
+            if (!is_locked(lock))
+                return;
             delivering_ = false;
         }
         idle_.notify_all();
@@ -305,7 +427,8 @@ namespace SushiLog::Detail
 
     void LogWriter::run()
     {
-        std::unique_lock<std::mutex> lock(mutex_);
+        // A thread the system ended no longer runs, so this thread's own locks need no bound.
+        WriterLock lock(mutex_);
         while (true)
         {
             work_ready_.wait(lock, [this]()
@@ -314,7 +437,10 @@ namespace SushiLog::Detail
             });
 
             if (queue_.is_empty())
+            {
+                worker_done_.store(true, std::memory_order_release);
                 return;
+            }
 
             QueuedRecord record = queue_.pop();
             const std::size_t dropped = queue_.take_dropped();

@@ -61,7 +61,7 @@ namespace SushiLog::Detail
             /**
              * @brief Calls the sink with @p record, or writes its line to stderr when no sink is
              *        set, the sink throws, the call re-enters from inside the sink, or the sink
-             *        was abandoned.
+             *        was abandoned; drops it when the lock stays held as the process ends.
              */
             void deliver(const QueuedRecord& record) noexcept;
 

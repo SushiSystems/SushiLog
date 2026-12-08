@@ -30,13 +30,17 @@
 
 #pragma once
 
+#include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
+#include <deque>
 #include <memory>
 #include <mutex>
 #include <thread>
 
 #include <SushiLog/log/log_executor.hpp>
+#include <SushiLog/log/shut_down_policy.hpp>
 
 #include "log_queue.hpp"
 #include "record_format.hpp"
@@ -85,10 +89,43 @@ namespace SushiLog::Detail
              */
             void set_executor(LogExecutor executor);
 
-            /** @brief Stops the thread and delivers what it left queued on this thread. */
-            void shut_down();
+            /**
+             * @brief Stops the thread through its stop predicate and hands on what it left
+             *        queued, as shut_down_policy(@p path) allows; only the first call acts.
+             *
+             * A lock still held at the bound while the process is ending abandons the writer,
+             * and every later record is dropped.
+             */
+            void shut_down(ShutDownPath path) noexcept;
 
         private:
+            /** @brief Takes @p lock by trying, until @p deadline; returns whether it holds it. */
+            /// @brief The lock every member function holds mutex_ through.
+            using WriterLock = std::unique_lock<std::mutex>;
+
+            /**
+             * @brief Takes @p lock through is_acquired_within(), which only gives up while the
+             *        process is ending; giving up abandons the writer.
+             * @return Whether @p lock owns mutex_.
+             */
+            [[nodiscard]] bool is_locked(WriterLock& lock);
+
+            /**
+             * @brief Waits, at most as long as @p policy allows, until @p done holds; returns
+             *        whether it does, holding @p lock either way.
+             * @return False also when the lock was never taken; @p lock then does not own it.
+             */
+            template <typename Predicate>
+            [[nodiscard]] bool is_reached_within(WriterLock& lock,
+                                                 const ShutDownPolicy& policy, Predicate done);
+
+            /** @brief Marks the writer abandoned and, when @p reports, says so on stderr. */
+            void abandon(bool reports) noexcept;
+
+            /** @brief Hands @p remaining, after the report of @p dropped, to @p output. */
+            void hand_on(const std::deque<QueuedRecord>& remaining, std::size_t dropped,
+                         ExitOutput output) noexcept;
+
             /** @brief Delivers @p record on this thread after the queue is empty, then flushes. */
             void write_fatal(const QueuedRecord& record);
 
@@ -105,7 +142,7 @@ namespace SushiLog::Detail
              * @brief Delivers every queued record on this thread, oldest first.
              * @pre mutex_ is held through @p lock and delivering_ is false.
              */
-            void drain_locked(std::unique_lock<std::mutex>& lock);
+            void drain_locked(WriterLock& lock);
 
             /**
              * @brief Returns the executor to post to when none is scheduled, and marks one
@@ -148,5 +185,11 @@ namespace SushiLog::Detail
             bool stopping_ = false;
             /// @brief True while the thread is inside a delivery.
             bool delivering_ = false;
+            /// @brief Set by the thread as the last step of run().
+            std::atomic<bool> worker_done_{false};
+            /// @brief Set by the first shut_down(); later calls return at once.
+            std::atomic<bool> shut_down_{false};
+            /// @brief Set when mutex_ stayed held while the process was ending; nothing locks after it.
+            std::atomic<bool> abandoned_{false};
     };
 } // namespace SushiLog::Detail

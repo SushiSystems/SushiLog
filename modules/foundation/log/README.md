@@ -19,11 +19,12 @@ C++ standard library only.
 | `SushiLog/log/log_executor.hpp` | `LogExecutor`, `LogTask`, `set_log_executor` and `ScopedLogExecutor`: the port that runs delivery, the logger's own thread by default |
 | `SushiLog/log/log_manual.hpp` | `ManualLogClock` and `ManualLogExecutor`: the in-memory adapters of the clock and executor ports, which a test moves and runs by hand |
 | `SushiLog/log/thread_numbers.hpp` | `ThreadNumbers`, which numbers identities in the order first seen; the record line numbers threads with it |
-| `SushiLog/log/log_calls.hpp` | `set_log_level`, `log_level`, `set_log_sink`, `exchange_log_sink`, `set_log_synchronous`, `log_synchronous`, `log_forward_sink`, `log_at`, `K_LOG_QUEUE_CAPACITY` |
+| `SushiLog/log/log_calls.hpp` | `set_log_level`, `log_level`, `set_log_sink`, `exchange_log_sink`, `set_log_synchronous`, `log_synchronous`, `shut_down_logging`, `log_forward_sink`, `log_at`, `K_LOG_QUEUE_CAPACITY` |
 | `SushiLog/log/log_capture.hpp` | `LogRecorder`, the in-memory sink, and `LogCapture`, which sets it with synchronous delivery for one scope and puts back what it found |
 | `SushiLog/log/log_front.hpp` | `SL_LOG_FRONT_AT` and `log_level_ceiling`, on which a project defines its macros |
 | `SushiLog/log/log_abi.hpp` | `K_ABI_VERSION`, `abi_version` and the check a front runs on its first call |
 | `SushiLog/log/log_c_sink.h` | The C interface: `SushiLogRecord`, `sl_set_log_sink`, `sl_set_log_synchronous`, `sl_forward_record` |
+| `SushiLog/log/shut_down_policy.hpp` | In `Detail`, not for callers: `ShutDownPolicy`, what each way the logger ends may wait for and write to, and `is_acquired_within`, the lock every lock of a log call goes through, bounded only while the process is ending |
 | `SushiLog/log/export.hpp` | `SUSHILOG_API`; empty under `SUSHILOG_STATIC` |
 
 ## Bricks under source/
@@ -45,6 +46,7 @@ Each file holds one responsibility; `logger.cpp` composes them and adds nothing.
 | `log_writer` | `LogWriter`: the thread, synchronous delivery, the order of `FATAL`, the end at exit |
 | `forward_sink` | `forwarded_record`: another logger's record as this one queues it |
 | `library_path` | The file the library was loaded from, for the ABI message |
+| `process_exit` | `is_process_ending` and `shut_down_path_now`: whether the system already ended the other threads, the one platform check of the shut-down |
 | `stderr_line` | `write_stderr_line`, the one place the logger writes to the console |
 | `logger` | `Logger` and `logger()`: the composition, never destroyed |
 | `log_calls`, `log_front`, `log_abi`, `log_c_sink` | The definitions of the public headers of the same name |
@@ -63,10 +65,25 @@ The queue holds 4096 records. A record that finds it full is dropped, and the ne
 delivered is preceded by a `WARN` naming how many were dropped. `FATAL` waits for the queue,
 is delivered on the calling thread and flushes every stream. A sink that throws, logs from
 inside itself or sets the sink or the mode from inside itself loses nothing: the record and the
-reason go to stderr. The logger is never destroyed; at static destruction it stops its thread
-and delivers what is queued, and a later call is delivered on the calling thread. On Windows the
-system ends the thread first; if it ends inside a sink call, the queue is lost and later
-records go to stderr.
+reason go to stderr.
+
+The logger is never destroyed. `shut_down_logging()`, called from `main()` before it returns,
+stops the logger's thread, which first empties the queue, and delivers anything left to the sink
+before it returns; a later call is delivered on the calling thread. It waits at most two seconds
+for the logger's thread, and writes what is left to stderr past that. Only the first
+call acts.
+
+A process that never calls it is shut down when the library's statics die, with no join
+and no sink call. With every thread alive (Linux, or a static SushiLog), the thread still
+empties the queue into the sink, waited for at most two seconds; what it leaves goes to stderr.
+When SushiLog is a DLL on Windows, the system has already ended every other thread at that point,
+so nothing waits and the records still queued are lost.
+
+While the process is ending, every lock a log call takes (the writer's, the sink's, the level table's and the
+clock's) is tried for at most two seconds, because its holder may be a thread the system ended; a
+lock still held then abandons the logger and every later record is dropped. In a process that is
+not ending nothing changes: a lock is waited for, a slow sink delays a record and never diverts it,
+and `set_log_sink` waits for the sink in use.
 
 A front's first call compares the `K_ABI_VERSION` it was compiled with to `abi_version()` of the
 loaded library; when they differ it writes one line naming the project, both versions and the

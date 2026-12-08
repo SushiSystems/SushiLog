@@ -90,6 +90,15 @@ namespace SushiLog
     [[nodiscard]] SUSHILOG_API bool log_synchronous();
 
     /**
+     * @brief Stops the logger's thread and delivers every queued record before returning;
+     *        later records are delivered on their calling thread.
+     *
+     * Waits at most two seconds, then writes what is left to stderr. Only the first call acts.
+     * @pre Called from main(), never from a static destructor, DllMain or a sink.
+     */
+    SUSHILOG_API void shut_down_logging() noexcept;
+
+    /**
      * @brief Holds how many records wait for the logger's thread before one is dropped; the
      *        next record delivered after a drop is preceded by a WARN that counts them.
      */

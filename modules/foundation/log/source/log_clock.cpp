@@ -34,7 +34,10 @@
 #include <chrono>
 #include <mutex>
 
+#include <SushiLog/log/shut_down_policy.hpp>
+
 #include "log_clock_holder.hpp"
+#include "process_exit.hpp"
 
 namespace SushiLog
 {
@@ -79,7 +82,9 @@ namespace SushiLog
             ClockHolder& held = holder();
             if (!held.set.load(std::memory_order_acquire))
                 return system_clock_ns();
-            std::lock_guard<std::mutex> lock(held.mutex);
+            std::unique_lock<std::mutex> lock(held.mutex, std::defer_lock);
+            if (!is_acquired_within(lock, &is_process_ending, K_SHUT_DOWN_WAIT))
+                return system_clock_ns();
             return held.clock ? held.clock() : system_clock_ns();
         }
     } // namespace Detail

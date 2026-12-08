@@ -116,6 +116,18 @@ namespace SushiLog
         return Detail::logger().writer.is_synchronous();
     }
 
+    void shut_down_logging() noexcept
+    {
+        try
+        {
+            Detail::logger().writer.shut_down(Detail::ShutDownPath::Explicit);
+        }
+        catch (const std::exception& error)
+        {
+            report_failed_call("shut_down_logging", error);
+        }
+    }
+
     void log_at(LogLevel level, LogCategory category, const char* file, int line,
                 std::string_view message) noexcept
     {

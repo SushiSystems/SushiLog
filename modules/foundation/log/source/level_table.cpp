@@ -30,7 +30,13 @@
 
 #include "level_table.hpp"
 
+#include <atomic>
 #include <cstddef>
+#include <mutex>
+
+#include <SushiLog/log/shut_down_policy.hpp>
+
+#include "process_exit.hpp"
 
 namespace SushiLog::Detail
 {
@@ -41,7 +47,11 @@ namespace SushiLog::Detail
 
     std::atomic<int>& LevelTable::slot(LogCategory category)
     {
-        std::lock_guard<std::mutex> lock(mutex_);
+        // Read by a log call that finds the table's lock held while the process is ending.
+        static std::atomic<int> s_silent{static_cast<int>(LogLevel::Off)};
+        std::unique_lock<std::mutex> lock(mutex_, std::defer_lock);
+        if (!is_acquired_within(lock, &is_process_ending, K_SHUT_DOWN_WAIT))
+            return s_silent;
         return find_or_add(category).level;
     }
 

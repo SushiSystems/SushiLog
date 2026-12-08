@@ -23,6 +23,7 @@ sushilog_add_module(
         log_writer.cpp
         logger.cpp
         own_record.cpp
+        process_exit.cpp
         record_format.cpp
         sink_holder.cpp
         stderr_line.cpp)

@@ -52,7 +52,8 @@ namespace SushiLog::Detail
     /**
      * @brief Returns the logger of the process, made on the first call and never destroyed.
      *
-     * Its thread stops, and what it queued is delivered, when the library's statics die.
+     * Its thread stops at shut_down_logging(), or, waiting at most K_SHUT_DOWN_WAIT and calling
+     * no sink, when the library's statics die.
      */
     [[nodiscard]] Logger& logger();
 } // namespace SushiLog::Detail

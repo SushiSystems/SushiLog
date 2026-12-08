@@ -30,11 +30,16 @@
 
 #include "logger.hpp"
 
+#include "process_exit.hpp"
+
 namespace SushiLog::Detail
 {
     namespace
     {
-        /** @brief Shuts the writer it was given down when the library's statics die. */
+        /**
+         * @brief Shuts the writer it was given down when the library's statics die, waiting
+         *        for no thread the system already ended.
+         */
         class WriterLifetime final
         {
             public:
@@ -51,7 +56,7 @@ namespace SushiLog::Detail
 
                 ~WriterLifetime()
                 {
-                    writer_.shut_down();
+                    writer_.shut_down(shut_down_path_now(ShutDownPath::StaticDestruction));
                 }
 
             private:

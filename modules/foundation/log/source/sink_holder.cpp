@@ -34,6 +34,9 @@
 #include <string>
 #include <utility>
 
+#include <SushiLog/log/shut_down_policy.hpp>
+
+#include "process_exit.hpp"
 #include "stderr_line.hpp"
 
 namespace SushiLog::Detail
@@ -91,7 +94,13 @@ namespace SushiLog::Detail
             return;
         }
 
-        std::lock_guard<std::mutex> lock(mutex_);
+        std::unique_lock<std::mutex> lock(mutex_, std::defer_lock);
+        // Gives up only while the process is ending, when stderr's lock may be held as well.
+        if (!is_acquired_within(lock, &is_process_ending, K_SHUT_DOWN_WAIT))
+        {
+            abandoned_.store(true, std::memory_order_release);
+            return;
+        }
         if (!sink_)
         {
             write_stderr_line(record.text);
@@ -141,7 +150,9 @@ namespace SushiLog::Detail
         if (abandoned_.load(std::memory_order_acquire))
             return false;
 
-        std::lock_guard<std::mutex> lock(mutex_);
+        std::unique_lock<std::mutex> lock(mutex_, std::defer_lock);
+        if (!is_acquired_within(lock, &is_process_ending, K_SHUT_DOWN_WAIT))
+            return false;
         std::swap(sink_, sink);
         return true;
     }
