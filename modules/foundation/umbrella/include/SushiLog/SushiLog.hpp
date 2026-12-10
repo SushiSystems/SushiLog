@@ -32,9 +32,12 @@
 
 #include <SushiLog/log/delegate.hpp>
 #include <SushiLog/log/export.hpp>
+#include <SushiLog/log/level_setting.hpp>
 #include <SushiLog/log/log_abi.hpp>
 #include <SushiLog/log/log_calls.hpp>
 #include <SushiLog/log/log_category.hpp>
+#include <SushiLog/log/log_clock.hpp>
+#include <SushiLog/log/log_executor.hpp>
 #include <SushiLog/log/log_front.hpp>
 #include <SushiLog/text/text_format.hpp>
 #include <SushiLog/text/value_text.hpp>

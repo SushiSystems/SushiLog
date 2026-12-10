@@ -6,4 +6,5 @@
 sushilog_add_module_tests(
     MODULE umbrella
     SOURCES
-        compile_SushiLog.cpp)
+        compile_SushiLog.cpp
+        compile_SushiLogTesting.cpp)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 2026-12-10 — tooling: Dropped the `Backlog:` commit line and `K_TRAILER_SINCE`, and set the tooling minimum to sushicore 0.23.0 (`tools/settings.py`, `AGENTS.md`).
+- 2026-12-06 — layering: Moved the test stand-ins `log_capture.hpp` and `log_manual.hpp` out of the umbrella into the testing umbrella (`modules/foundation/umbrella/include/SushiLog/SushiLogTesting.hpp`).
+- 2026-12-06 — layering: Checked the umbrella-header rule with `check_umbrella`, whose settings are in `tools/settings.py`.
+
 ## v0.5.3 — 2026-12-08
 
 - 2026-12-08 — logging: Detached the logger's thread when a static destructor shuts it down, so a process ends with no unjoined thread for a thread checker to report (B-32, `log_writer.cpp`).
