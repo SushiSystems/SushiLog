@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-10 — tools: Removed the pre-commit hook; the checkers run through `python -m sushicore.tools check .` and CI, and the commit-msg hook stays (`tools/hooks/`).
 - 2026-12-10 — tooling: Dropped the `Backlog:` commit line and `K_TRAILER_SINCE`, and set the tooling minimum to sushicore 0.23.0 (`tools/settings.py`, `AGENTS.md`).
 - 2026-12-06 — layering: Moved the test stand-ins `log_capture.hpp` and `log_manual.hpp` out of the umbrella into the testing umbrella (`modules/foundation/umbrella/include/SushiLog/SushiLogTesting.hpp`).
 - 2026-12-06 — layering: Checked the umbrella-header rule with `check_umbrella`, whose settings are in `tools/settings.py`.
