@@ -27,6 +27,9 @@ enable_testing()
 
 # The pinned release is built with the tests, so it shares their configuration and runtime.
 if(NOT TARGET GTest::gtest)
+    find_package(GTest CONFIG QUIET)
+endif()
+if(NOT TARGET GTest::gtest)
     include(FetchContent)
     FetchContent_Declare(googletest
         URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.tar.gz

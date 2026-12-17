@@ -16,7 +16,11 @@ set(SL_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/SushiLog"
 function(sushilog_install_package)
     get_property(include_roots GLOBAL PROPERTY SUSHILOG_INCLUDE_ROOTS)
 
-    install(TARGETS sushilog sushilog_static sushilog_text
+    set(install_targets sushilog sushilog_text)
+    if(TARGET sushilog_static)
+        list(APPEND install_targets sushilog_static)
+    endif()
+    install(TARGETS ${install_targets}
         EXPORT SushiLogTargets
         LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"

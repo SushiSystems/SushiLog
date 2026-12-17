@@ -12,3 +12,4 @@ The words this repository's documents use. A term defined in code names the head
 | Owned project | A project one of whose categories this logger has seen |
 | Forwarding | Entering another logger's record into this logger's queue: `log_forward_sink` or `sl_forward_record` |
 | ABI version | The version of SushiLog's types and calls: `K_ABI_VERSION` in `log_abi.hpp` |
+| Build throughput | SushiBuild policy adoption, single-compile shared and static targets and opt-in header checks. See [the design](../design/BUILD_THROUGHPUT/README.md) |

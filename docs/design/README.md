@@ -7,6 +7,7 @@ One document per topic. Look the topic up here before writing; extend the docume
 <!-- topics:begin -->
 | Topic | State | About |
 | --- | --- | --- |
+| [BUILD_THROUGHPUT](BUILD_THROUGHPUT/README.md) | Open | SushiBuild policy adoption, single-compile shared and static targets and opt-in header checks |
 <!-- topics:end -->
 
 No design document is open. The contract SushiLog implements is

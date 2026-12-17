@@ -35,25 +35,18 @@ function(sushilog_check_module_edge consumer dependency)
     endif()
 endfunction()
 
-# Compiles every public header of a module alone, with its declared include roots only, so a
-# header that forgot one of its own includes fails here.
+# Compiles every public header of a module alone when SL_HEADER_CHECKS is ON, with its declared
+# include roots only, so a header that forgot one of its own includes fails verification.
 function(sushilog_add_header_check module include_root)
-    file(GLOB_RECURSE headers CONFIGURE_DEPENDS RELATIVE "${include_root}"
-        "${include_root}/*.hpp" "${include_root}/*.h")
-    set(units "")
-    foreach(header IN LISTS headers)
-        string(MAKE_C_IDENTIFIER "${header}" unit_name)
-        set(unit "${CMAKE_CURRENT_BINARY_DIR}/header_check/${unit_name}.cpp")
-        file(CONFIGURE OUTPUT "${unit}" CONTENT "#include <${header}>\n" @ONLY)
-        list(APPEND units "${unit}")
-    endforeach()
-    if(NOT units)
-        return()
-    endif()
     set(check "sushilog_module_${module}_header_check")
-    add_library(${check} OBJECT ${units})
-    target_link_libraries(${check} PRIVATE "sushilog_module_${module}")
-    sushilog_apply_build_policy(${check})
+    sushi_header_checks(
+        TARGET ${check}
+        INCLUDE_ROOT "${include_root}"
+        OPTION SL_HEADER_CHECKS
+        LINK "sushilog_module_${module}")
+    if(TARGET ${check})
+        sushilog_apply_build_policy(${check})
+    endif()
 endfunction()
 
 # sushilog_add_module(NAME <module> TIER <tier> [HEADER_ONLY]

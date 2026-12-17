@@ -12,6 +12,8 @@ else()
 endif()
 
 option(SL_BUILD_TESTS "Build the test programs" ${SL_IS_TOP_LEVEL})
+option(SL_BUILD_STATIC "Build the static hidden-symbol archive sushilog_static" ON)
+option(SL_HEADER_CHECKS "Compile every public header alone in a unit of its own" OFF)
 option(SL_INSTALL "Add the install rules and the package files" ON)
 
 # address: AddressSanitizer with UndefinedBehaviorSanitizer; thread: ThreadSanitizer.
