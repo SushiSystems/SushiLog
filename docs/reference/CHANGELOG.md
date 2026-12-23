@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-23 — log: Fixed the deprecation warning `Delegate` raised in C++23 consumers; its buffer has the same size and alignment (`modules/foundation/log/`).
+- 2026-12-23 — tests: Fixed the tests building against a GoogleTest that only lies on `PATH`, such as a conda one (`cmake/SushiLogTests.cmake`).
 - 2026-12-23 — cli: Raised sushicore to 0.27.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-23 — cli: Moved `backlog`, `design` and `map` from the Build panel of `sl --help` to Records.
 - 2026-12-23 — cli: Raised sushicore to 0.26.0 with the other repositories of the stack (`cli/pyproject.toml`).

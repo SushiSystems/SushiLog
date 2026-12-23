@@ -143,7 +143,11 @@ namespace SushiLog
 
         private:
             /// @brief The inline buffer type of the erased callable.
-            using Storage = std::aligned_storage_t<Capacity, alignof(std::max_align_t)>;
+            struct alignas(std::max_align_t) Storage
+            {
+                /// @brief The bytes the callable is constructed in.
+                std::byte bytes[Capacity];
+            };
 
             /**
              * @brief Holds the three operations type erasure needs: call, relocate, destroy.
