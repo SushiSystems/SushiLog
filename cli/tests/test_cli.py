@@ -237,3 +237,13 @@ def test_docs_bundle_asks_for_a_release():
 
     assert result.exit_code == 2
     assert "--release" in _ANSI_ESCAPE.sub("", result.output)
+
+
+@pytest.mark.small
+def test_help_lists_the_records_commands_under_their_own_panel():
+    """`backlog`, `design` and `map` sit under Records, after the other panels."""
+    page = _ANSI_ESCAPE.sub("", _RUNNER.invoke(cli.app, ["--help"]).output)
+
+    panel = page.split("\nRecords\n", 1)[1].split("\n\n", 1)[0].splitlines()
+
+    assert [line.split()[0] for line in panel if line[2:3].strip()] == ["backlog", "design", "map"]
