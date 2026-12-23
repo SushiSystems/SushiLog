@@ -155,7 +155,8 @@ class TestBuild:
         launchers = {define.split("=", 1)[0]: define.split("=", 1)[1]
                      for define in _defines_of(project.commands[0])
                      if "_LAUNCHER=" in define}
-        assert set(launchers) == {"CMAKE_CXX_COMPILER_LAUNCHER", "CMAKE_CXX_LINKER_LAUNCHER"}
+        assert set(launchers) == {"CMAKE_C_COMPILER_LAUNCHER", "CMAKE_CXX_COMPILER_LAUNCHER",
+                                  "CMAKE_CXX_LINKER_LAUNCHER"}
         assert all("build_gate" in value for value in launchers.values())
 
     def test_build_compiles_on_the_stated_parallel_level_without_jobs(self, project, monkeypatch):
