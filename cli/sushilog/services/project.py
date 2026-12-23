@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Protocol
 
 from sushicore import build_admission, build_report, cmake_cache
-from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, refuse_another_build_type, tree_dir
+from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, tree_dir
 from sushicore.cmake_driver import CMakeDriver
 from sushicore.discovery import ExecutableIndex
 from sushicore.proc import CommandRunner, ConsoleLike, Runner
@@ -30,7 +30,7 @@ from sushicore.run_program import run_program
 from sushicore.testing import ModuleTests, TestLabel, run_tests, select_labels
 from sushicore.testing.program_runner import ProgramRunner
 from sushicore.toolchain_args import c_compiler_for
-from sushicore.tree_reuse import refuse_unreusable_tree
+from sushicore.tree_guard import refuse_unfit_tree
 
 from .. import console
 from ..config import PROFILE, Config, find_project_root, load_config
@@ -198,10 +198,8 @@ def build(build_type: BuildType = K_DEFAULT_TYPE,
     root, cfg, driver = space.root, space.config, space.driver
     tree = build_dir(root, sanitizer, build_type, tree_path)
     cmake_type = K_CMAKE_BUILD_TYPE[build_type]
-    refuse_another_build_type(tree, cmake_type, defines)
-    build_admission.refuse_a_stopped_gate(tree)
-    refuse_unreusable_tree(driver, tree, generator=cfg.resolved_generator(), root=root,
-                           program="sl")
+    refuse_unfit_tree(driver, tree, build_type=cmake_type, generator=cfg.resolved_generator(),
+                      source=root, program="sl", defines=defines)
     env = space.build_env(tree)
 
     if defines or _needs_configure(driver, cfg, tree, sanitizer, lean):
