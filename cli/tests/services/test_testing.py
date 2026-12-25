@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -60,3 +61,11 @@ class TestTest:
         assert f"-DCMAKE_PREFIX_PATH={prefix}" in configure
         assert is_compile(compile_)
         assert Path(value_after(ctest, "--test-dir")).name == "package"
+
+    def test_the_consumer_compiles_with_the_configured_jobs(self, project):
+        project.configure_tree("Debug")
+        space = replace(project.workspace, config=replace(project.workspace.config, build_jobs=3))
+
+        assert testing_service.test(package=True, workspace=space) == 0
+
+        assert value_after(project.commands[-2], "--parallel") == "3"

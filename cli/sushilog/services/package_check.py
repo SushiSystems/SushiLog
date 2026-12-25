@@ -8,6 +8,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sushicore.build_admission import hardware_threads
+from sushicore.job_resolution import resolve_jobs
+
 from .compiler_arguments import compiler_arguments
 from .workspace import Workspace
 
@@ -30,7 +33,8 @@ def check_package(space: Workspace, tree: Path, env: dict[str, str], config: str
                            cwd=root, env=env)
     if rc != 0:
         return rc
-    rc = driver.compile(cfg, consumer, cwd=root, env=env, config=config)
+    rc = driver.compile(cfg, consumer, cwd=root, env=env, config=config,
+                        jobs=resolve_jobs(None, cfg.build_jobs, hardware_threads))
     if rc != 0:
         return rc
     return driver.ctest_run(cfg, consumer, env, config=config)
