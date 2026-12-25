@@ -17,8 +17,8 @@ from typer.testing import CliRunner
 
 from sushicore import deps_fragment
 from sushilog import cli, config
-from sushilog.services import project as project_service
-from sushilog.services.project import BuildType
+from sushilog.services import build as build_service
+from sushilog.services.build_type import BuildType
 
 pytestmark = pytest.mark.medium
 
@@ -42,7 +42,7 @@ def test_the_build_command_hands_the_tree_and_lean_to_the_service(project):
 
 
 def test_a_lean_build_configures_the_named_tree_without_tests(project):
-    assert project_service.build(BuildType.RELEASE, lean=True, tree_path="build/pkg-x",
+    assert build_service.build(BuildType.RELEASE, lean=True, tree_path="build/pkg-x",
                                  workspace=project.workspace) == 0
 
     configure = project.commands[0]
@@ -51,7 +51,7 @@ def test_a_lean_build_configures_the_named_tree_without_tests(project):
 
 
 def test_a_default_build_asks_for_the_tests(project):
-    assert project_service.build(BuildType.RELEASE, workspace=project.workspace) == 0
+    assert build_service.build(BuildType.RELEASE, workspace=project.workspace) == 0
 
     assert "-DSL_BUILD_TESTS=ON" in project.commands[0]
 
@@ -59,7 +59,7 @@ def test_a_default_build_asks_for_the_tests(project):
 def test_a_lean_build_reconfigures_a_tree_that_has_tests(project):
     project.configure_tree("Release", tests="ON")
 
-    assert project_service.build(BuildType.RELEASE, lean=True, workspace=project.workspace) == 0
+    assert build_service.build(BuildType.RELEASE, lean=True, workspace=project.workspace) == 0
 
     assert "-DSL_BUILD_TESTS=OFF" in project.commands[0]
 

@@ -4,10 +4,10 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Declares the commands of `sl`, the SushiLog developer CLI.
 
-A thin Typer layer: each command parses its arguments and delegates to
-``sushilog.services.project``, handing it the context object as its workspace; `sl` leaves the
-object unset, so the service works on the checkout it runs in. The root options, the `docs` group and the entry point come from
-sushicore.
+A thin Typer layer: each command parses its arguments and hands them to its module of
+``sushilog.services``, with the context object as its workspace; `sl` leaves the object unset,
+so the service works on the checkout it runs in. The root options, the `docs` group and the
+entry point come from sushicore.
 """
 
 from __future__ import annotations
@@ -29,8 +29,14 @@ from sushicore.typer_help import help_group
 
 from . import console
 from .config import PROFILE, find_project_root, load_config
-from .services import project as project_service
-from .services.project import K_DEFAULT_TYPE, BuildType, Sanitizer
+from .services import build as build_service
+from .services import build_trees as build_trees_service
+from .services import check as check_service
+from .services import clean_target as clean_target_service
+from .services import run as run_service
+from .services import testing as testing_service
+from .services.build_type import BuildType, K_DEFAULT_TYPE
+from .services.sanitizer import Sanitizer
 
 K_PROGRAM = "sl"
 K_DISTRIBUTION = "sushilog-cli"
@@ -108,7 +114,7 @@ def build(
     report: bool = _report_option(),
 ) -> None:
     """Configure when needed, then build the libraries and the tests."""
-    raise typer.Exit(project_service.build(type, defines=define or (),
+    raise typer.Exit(build_service.build(type, defines=define or (),
                                            sanitizer=sanitize, lean=lean, tree_path=build_dir,
                                            jobs=jobs, report=report, workspace=ctx.obj))
 
@@ -136,16 +142,16 @@ def test(
         help="Install the tree, build tests/package/ against it and run its two tests."),
 ) -> None:
     """Build when needed, then run the tests of the sizes and the filter, then print the budget line."""
-    raise typer.Exit(project_service.test(type, label or (), filter=filter,
+    raise typer.Exit(testing_service.test(type, label or (), filter=filter,
                                           sanitizer=sanitize, jobs=jobs, package=package,
                                           repeat=repeat, every_size=all_sizes,
                                           workspace=ctx.obj))
 
 
 register_clean_command(
-    app, lambda ctx: project_service.clean_target(ctx.obj), program=K_PROGRAM, panel=K_PANEL,
-    names={None: project_service.K_TREE_NAME[None],
-           **{sanitizer.value: name for sanitizer, name in project_service.K_TREE_NAME.items()
+    app, lambda ctx: clean_target_service.clean_target(ctx.obj), program=K_PROGRAM, panel=K_PANEL,
+    names={None: build_trees_service.K_TREE_NAME[None],
+           **{sanitizer.value: name for sanitizer, name in build_trees_service.K_TREE_NAME.items()
               if sanitizer is not None}},
     build_types=[build_type.value for build_type in BuildType])
 
@@ -169,7 +175,7 @@ def run(
     sanitize: Optional[Sanitizer] = _sanitize_option(),
 ) -> None:
     """Run a built program. Args after `--` are forwarded to it."""
-    raise typer.Exit(project_service.run(target, pick, list_all, list(ctx.args), type, sanitize,
+    raise typer.Exit(run_service.run(target, pick, list_all, list(ctx.args), type, sanitize,
                                          workspace=ctx.obj))
 
 
@@ -186,7 +192,7 @@ def check(
     rule: Optional[str] = typer.Option(None, "--rule", help="Run only this rule."),
 ) -> None:
     """Run every checker and the checker tests through `python -m sushicore.tools check`."""
-    raise typer.Exit(project_service.check(report=report, rule=rule, workspace=ctx.obj))
+    raise typer.Exit(check_service.check(report=report, rule=rule, workspace=ctx.obj))
 
 
 register_package_command(app, ModuleProvision(
