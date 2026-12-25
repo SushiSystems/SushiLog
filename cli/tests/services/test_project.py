@@ -174,6 +174,18 @@ class TestBuild:
 
         assert _value_after(project.commands[0], "--parallel") == "3"
 
+    def test_the_build_jobs_key_is_the_count_of_a_compile_and_the_most_of_a_test_run(self, project):
+        """Check that the key the --jobs help names is read; free memory may lower a test run further."""
+        project.configure_tree("Debug")
+        settings = replace(project.workspace.config, build_jobs=5)
+
+        assert project_service.test(BuildType.DEBUG,
+                                    workspace=replace(project.workspace, config=settings)) == 0
+
+        compile_ = next(command for command in project.commands if "--build" in command)
+        assert _value_after(compile_, "--parallel") == "5"
+        assert any("default 5" in text for text in project.console.texts("info"))
+
     def test_build_with_report_prints_and_writes_it_after_the_compile(self, project):
         project.configure_tree("Debug")
 

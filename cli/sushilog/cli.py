@@ -103,7 +103,8 @@ def build(
     lean: bool = _lean_option(),
     jobs: Optional[int] = typer.Option(
         None, "--jobs", "-j", min=1,
-        help="Compile jobs. When omitted: the hardware threads, behind the memory gate."),
+        help="Compile jobs. When omitted: the build_jobs config key, else the hardware threads, "
+             "behind the memory gate."),
     report: bool = _report_option(),
 ) -> None:
     """Configure when needed, then build the libraries and the tests."""

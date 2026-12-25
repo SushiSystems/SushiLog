@@ -25,6 +25,7 @@ from sushicore import build_admission, build_report, cmake_cache
 from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, tree_dir
 from sushicore.cmake_driver import CMakeDriver
 from sushicore.discovery import ExecutableIndex
+from sushicore.job_resolution import resolve_jobs
 from sushicore.ninja_log import mark_ninja_log
 from sushicore.proc import CommandRunner, ConsoleLike, Runner
 from sushicore.run_program import run_program
@@ -186,7 +187,8 @@ def build(build_type: BuildType = K_DEFAULT_TYPE,
         lean: Builds no tests; what a library package is built as. SushiLog has no examples or
             benchmarks to leave out.
         tree_path: The tree to build in, below the project root, in place of the default one.
-        jobs: Compile jobs; none uses the hardware threads, which the memory gate then admits.
+        jobs: Compile jobs; none takes the build_jobs key, else the hardware threads, which the
+            memory gate then admits.
         report: Prints and writes the build report after the compile.
         workspace: The checkout to build; none builds the one `sl` runs in.
 
@@ -219,7 +221,7 @@ def build(build_type: BuildType = K_DEFAULT_TYPE,
 
     mark = mark_ninja_log(tree)
     rc = driver.compile(cfg, tree, cwd=root, env=env, config=cmake_type,
-                         jobs=jobs or build_admission.hardware_threads())
+                         jobs=resolve_jobs(jobs, cfg.build_jobs, build_admission.hardware_threads))
     if report:
         summary = build_report.of_build(tree, mark, build_admission.state_dir(tree))
         for line in summary.lines():
@@ -238,7 +240,7 @@ def test(build_type: BuildType = K_DEFAULT_TYPE, sizes: Sequence[TestLabel] = ()
         sizes: The sizes to run; none runs small and medium.
         filter: A GoogleTest filter over the `Suite.Case` names; it narrows each shard of the selected sizes.
         sanitizer: Builds and tests that sanitizer's tree.
-        jobs: Tests run at once; none leaves the count to ctest.
+        jobs: Tests run at once; none takes the build_jobs key, else the count sushicore chooses.
         package: Also installs the tree, builds tests/package/ against the install and runs
             its two tests, one per library target.
         repeat: Reruns each test up to this many times, stopping at its first failure.
@@ -261,7 +263,8 @@ def test(build_type: BuildType = K_DEFAULT_TYPE, sizes: Sequence[TestLabel] = ()
         # A filtered run starts the shards' program itself, because CTest cannot narrow a shard's cases.
         run_program=ProgramRunner(tree, space.runner.run, env),
         # The build above succeeded just now, so the tree is current whatever its generator.
-        rebuilt=lambda directory: True)
+        rebuilt=lambda directory: True,
+        configured_jobs=lambda: cfg.build_jobs)
     selection = select_labels(sizes, every_size=every_size)
     rc = run_tests(module, selection, name_filter=filter, repeat=repeat, jobs=jobs, every_size=every_size)
     if rc != 0 or not package:

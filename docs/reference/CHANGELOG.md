@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — cli: Fixed `sl build` and `sl test` ignoring the `build_jobs` config key, and raised sushicore to 0.29.0 (`services/project.py`).
 - 2026-12-25 — cli: Raised sushicore to 0.28.0 and took the compiler a package build hands down from it (`cli/sushilog/config.py`).
 - 2026-12-25 — cli: Fixed the build report missing builds before which ninja rewrote its log (`cli/sushilog/services/project.py`).
 - 2026-12-23 — cli: Raised sushicore to 0.27.1 with the other repositories of the stack (`cli/pyproject.toml`).
