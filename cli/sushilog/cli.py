@@ -115,8 +115,8 @@ def build(
 ) -> None:
     """Configure when needed, then build the libraries and the tests."""
     raise typer.Exit(build_service.build(type, defines=define or (),
-                                           sanitizer=sanitize, lean=lean, tree_path=build_dir,
-                                           jobs=jobs, report=report, workspace=ctx.obj))
+                                         sanitizer=sanitize, lean=lean, tree_path=build_dir,
+                                         jobs=jobs, report=report, workspace=ctx.obj))
 
 
 @app.command(
@@ -176,7 +176,7 @@ def run(
 ) -> None:
     """Run a built program. Args after `--` are forwarded to it."""
     raise typer.Exit(run_service.run(target, pick, list_all, list(ctx.args), type, sanitize,
-                                         workspace=ctx.obj))
+                                     workspace=ctx.obj))
 
 
 @app.command(

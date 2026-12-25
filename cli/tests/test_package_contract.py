@@ -43,7 +43,7 @@ def test_the_build_command_hands_the_tree_and_lean_to_the_service(project):
 
 def test_a_lean_build_configures_the_named_tree_without_tests(project):
     assert build_service.build(BuildType.RELEASE, lean=True, tree_path="build/pkg-x",
-                                 workspace=project.workspace) == 0
+                               workspace=project.workspace) == 0
 
     configure = project.commands[0]
     assert Path(_value_after(configure, "-B")) == project.root / "build" / "pkg-x"

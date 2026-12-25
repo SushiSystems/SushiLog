@@ -11,7 +11,6 @@ from pathlib import Path
 
 from sushicore.cmake_driver import CMakeDriver
 
-from .. import console
 from .service_console import ServiceConsole
 from .workspace import Workspace, current_workspace
 

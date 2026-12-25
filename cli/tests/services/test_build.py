@@ -50,7 +50,7 @@ class TestBuild:
 
     def test_build_with_a_sanitizer_uses_its_own_tree(self, project):
         assert build_service.build(BuildType.DEBUG, sanitizer=Sanitizer.THREAD,
-                                     workspace=project.workspace) == 0
+                                   workspace=project.workspace) == 0
 
         configure = project.commands[0]
         assert Path(value_after(configure, "-B")).name == "tsan-debug"
@@ -90,7 +90,7 @@ class TestBuild:
     def test_build_refuses_a_define_naming_the_build_type(self, project):
         with pytest.raises(ConfigError, match="CMAKE_BUILD_TYPE"):
             build_service.build(defines=["CMAKE_BUILD_TYPE=Release"],
-                                  workspace=project.workspace)
+                                workspace=project.workspace)
 
     def test_build_refuses_a_stopped_gate_and_runs_nothing(self, project):
         stop = build_admission.stop_file(project.tree)
