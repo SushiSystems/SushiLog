@@ -37,3 +37,17 @@ def test_a_bare_compiler_name_leaves_path_unchanged(tmp_path):
     built = env.load_build_env(Config(cxx="clang++", platform="linux"), tmp_path / "build")
 
     assert built["PATH"] == os.environ["PATH"]
+
+
+def test_a_compiler_the_path_finds_leaves_the_path(tmp_path, monkeypatch):
+    """/usr/bin came first again, and cmake was the older one that lies there."""
+    compiler = tmp_path / "bin" / ("clang++.exe" if os.name == "nt" else "clang++")
+    compiler.parent.mkdir()
+    compiler.write_text("", encoding="utf-8")
+    compiler.chmod(0o755)
+    path = os.pathsep.join([str(tmp_path / "newer"), str(compiler.parent)])
+    monkeypatch.setenv("PATH", path)
+
+    built = env.load_build_env(Config(cxx=str(compiler), platform="linux"), tmp_path / "build")
+
+    assert built["PATH"] == path
